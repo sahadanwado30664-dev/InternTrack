@@ -1,0 +1,1376 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InternTrack — ระบบจัดการข้อมูลการฝึกงาน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="app" class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">
+        <div class="logo-icon"><i class="ti ti-school"></i></div>
+        <div>
+          <div class="logo-text">InternTrack</div>
+          <div class="logo-sub">ระบบจัดการการฝึกงาน</div>
+        </div>
+      </div>
+    </div>
+    <nav class="nav">
+      <div class="nav-section">หลัก</div>
+      <button class="nav-item active" onclick="navigate('dashboard',this)">
+        <i class="ti ti-layout-dashboard"></i> Dashboard
+      </button>
+      <div class="nav-section">ระบบงาน</div>
+      <button class="nav-item" onclick="navigate('students',this)">
+        <i class="ti ti-users"></i> จัดการนักศึกษา
+        <span class="nav-badge" id="badge-students">0</span>
+      </button>
+      <button class="nav-item" onclick="navigate('timekeeping',this)">
+        <i class="ti ti-clock"></i> เวลาเข้า-ออกงาน
+      </button>
+      <button class="nav-item" onclick="navigate('journal',this)">
+        <i class="ti ti-notebook"></i> บันทึกการฝึกงาน
+      </button>
+      <button class="nav-item" onclick="navigate('leave',this)">
+        <i class="ti ti-calendar-off"></i> ระบบลา
+        <span class="nav-badge red" id="badge-leave" style="display:none">0</span>
+      </button>
+      <button class="nav-item" onclick="navigate('reports',this)">
+        <i class="ti ti-chart-bar"></i> รายงานข้อมูล
+      </button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar">AD</div>
+        <div>
+          <div class="user-name">ผู้ดูแลระบบ</div>
+          <div class="user-role">Administrator</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="topbar">
+      <span class="topbar-title" id="topbar-title">Dashboard</span>
+      <span class="topbar-date" id="topbar-date"></span>
+      <div class="topbar-actions">
+        <button class="icon-btn" onclick="navigate('leave', document.querySelectorAll('.nav-item')[4])" data-tip="คำขอลา">
+          <i class="ti ti-bell"></i>
+          <span class="notif-dot" id="notif-dot" style="display:none"></span>
+        </button>
+        <button class="icon-btn" onclick="exportData()" data-tip="ส่งออกข้อมูล">
+          <i class="ti ti-download"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- ════════════ DASHBOARD ════════════ -->
+      <div class="page active" id="page-dashboard">
+        <div class="page-header">
+          <div>
+            <div class="page-title">ภาพรวมระบบ</div>
+            <div class="page-sub" id="dash-period">ภาคการฝึกงาน 1/2568</div>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="refreshDashboard()">
+            <i class="ti ti-refresh"></i> รีเฟรช
+          </button>
+        </div>
+
+        <div class="metrics-grid" id="metrics-grid"></div>
+
+        <div class="status-strip" id="status-strip"></div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">นักศึกษาล่าสุด</div>
+                <div class="card-sub">เข้าร่วมระบบล่าสุด</div>
+              </div>
+              <button class="btn btn-secondary btn-sm" onclick="navigate('students', document.querySelectorAll('.nav-item')[1])">ดูทั้งหมด</button>
+            </div>
+            <div id="recent-students"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">อัตราการเข้างานรายสัปดาห์</div>
+                <div class="card-sub" id="week-label"></div>
+              </div>
+            </div>
+            <div class="mini-chart" id="week-chart"></div>
+            <div class="chart-labels">
+              <span>จ.</span><span>อ.</span><span>พ.</span><span>พฤ.</span><span>ศ.</span>
+            </div>
+            <div class="divider"></div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:12px; color:var(--text-3);">ค่าเฉลี่ยสัปดาห์นี้</span>
+              <span style="font-size:22px; font-weight:600;" id="week-avg">—</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">กิจกรรมล่าสุด</div>
+          </div>
+          <div class="activity-list" id="activity-list"></div>
+        </div>
+      </div>
+
+      <!-- ════════════ STUDENTS ════════════ -->
+      <div class="page" id="page-students">
+        <div class="page-header">
+          <div>
+            <div class="page-title">จัดการนักศึกษา</div>
+            <div class="page-sub" id="student-count-label">นักศึกษาฝึกงานทั้งหมด</div>
+          </div>
+          <button class="btn btn-primary" onclick="openModal('modal-add-student')">
+            <i class="ti ti-plus"></i> เพิ่มนักศึกษา
+          </button>
+        </div>
+
+        <div class="filter-bar">
+          <div class="search-bar">
+            <i class="ti ti-search"></i>
+            <input type="text" id="student-search" placeholder="ค้นหาชื่อ รหัส หรือสถานประกอบการ..." oninput="renderStudentTable()">
+          </div>
+          <select class="filter-select" id="student-status-filter" onchange="renderStudentTable()">
+            <option value="">ทุกสถานะ</option>
+            <option value="กำลังฝึก">กำลังฝึก</option>
+            <option value="เสร็จสิ้น">เสร็จสิ้น</option>
+            <option value="พักการฝึก">พักการฝึก</option>
+          </select>
+          <select class="filter-select" id="student-faculty-filter" onchange="renderStudentTable()">
+            <option value="">ทุกคณะ</option>
+          </select>
+        </div>
+
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>นักศึกษา</th>
+                  <th>รหัสนักศึกษา</th>
+                  <th>คณะ / สาขา</th>
+                  <th>สถานประกอบการ</th>
+                  <th>อาจารย์นิเทศก์</th>
+                  <th>ช่วงฝึกงาน</th>
+                  <th>สถานะ</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="student-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════════ TIMEKEEPING ════════════ -->
+      <div class="page" id="page-timekeeping">
+        <div class="page-header">
+          <div>
+            <div class="page-title">ระบบเวลาเข้า-ออกงาน</div>
+            <div class="page-sub" id="tk-date-label"></div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-secondary btn-sm" onclick="exportAttendance()">
+              <i class="ti ti-download"></i> ส่งออก CSV
+            </button>
+            <button class="btn btn-primary" onclick="openModal('modal-checkin')">
+              <i class="ti ti-clock"></i> บันทึกเวลา
+            </button>
+          </div>
+        </div>
+
+        <div class="checkin-grid" id="checkin-stats"></div>
+
+        <div class="status-strip" id="tk-status-strip"></div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">บันทึกเวลาวันนี้</div>
+            <div class="filter-bar" style="margin:0;">
+              <input type="date" id="tk-date-filter" class="filter-select" onchange="renderTimekeeping()" style="height:32px;">
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>นักศึกษา</th>
+                  <th>เวลาเข้างาน</th>
+                  <th>เวลาออกงาน</th>
+                  <th>ชั่วโมงทำงาน</th>
+                  <th>สถานะ</th>
+                  <th>หมายเหตุ</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="tk-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════════ JOURNAL ════════════ -->
+      <div class="page" id="page-journal">
+        <div class="page-header">
+          <div>
+            <div class="page-title">ระบบบันทึกการฝึกงาน</div>
+            <div class="page-sub">บันทึกประจำวัน / รายสัปดาห์</div>
+          </div>
+          <button class="btn btn-primary" onclick="openModal('modal-add-journal')">
+            <i class="ti ti-plus"></i> เพิ่มบันทึก
+          </button>
+        </div>
+
+        <div class="filter-bar">
+          <div class="search-bar">
+            <i class="ti ti-search"></i>
+            <input type="text" id="journal-search" placeholder="ค้นหาหัวข้อหรือเนื้อหา..." oninput="renderJournal()">
+          </div>
+          <select class="filter-select" id="journal-student-filter" onchange="renderJournal()">
+            <option value="">ทุกคน</option>
+          </select>
+          <select class="filter-select" id="journal-type-filter" onchange="renderJournal()">
+            <option value="">ทุกประเภท</option>
+            <option>บันทึกประจำวัน</option>
+            <option>รายสัปดาห์</option>
+            <option>รายเดือน</option>
+          </select>
+        </div>
+
+        <div class="log-list" id="journal-list"></div>
+      </div>
+
+      <!-- ════════════ LEAVE ════════════ -->
+      <div class="page" id="page-leave">
+        <div class="page-header">
+          <div>
+            <div class="page-title">ระบบลา</div>
+            <div class="page-sub" id="leave-count-label"></div>
+          </div>
+          <button class="btn btn-primary" onclick="openModal('modal-add-leave')">
+            <i class="ti ti-plus"></i> ยื่นใบลา
+          </button>
+        </div>
+
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchTab('leave','all',this)">ทั้งหมด</button>
+          <button class="tab-btn" onclick="switchTab('leave','pending',this)">รออนุมัติ</button>
+          <button class="tab-btn" onclick="switchTab('leave','approved',this)">อนุมัติแล้ว</button>
+          <button class="tab-btn" onclick="switchTab('leave','rejected',this)">ปฏิเสธ</button>
+        </div>
+
+        <div class="leave-list" id="leave-list"></div>
+      </div>
+
+      <!-- ════════════ REPORTS ════════════ -->
+      <div class="page" id="page-reports">
+        <div class="page-header">
+          <div>
+            <div class="page-title">ระบบรายงานข้อมูล</div>
+            <div class="page-sub">สร้างและส่งออกรายงานต่าง ๆ</div>
+          </div>
+        </div>
+
+        <div class="report-grid">
+          <div class="report-card" onclick="showReport('attendance')">
+            <div class="report-icon ri-blue"><i class="ti ti-user-check"></i></div>
+            <div class="report-title">รายงานการเข้างาน</div>
+            <div class="report-desc">สรุปอัตราการเข้างาน มาสาย ขาด แยกรายคน รายสัปดาห์ รายเดือน</div>
+            <div class="report-link"><i class="ti ti-arrow-right"></i> สร้างรายงาน</div>
+          </div>
+          <div class="report-card" onclick="showReport('hours')">
+            <div class="report-icon ri-teal"><i class="ti ti-clock"></i></div>
+            <div class="report-title">รายงานชั่วโมงทำงาน</div>
+            <div class="report-desc">ชั่วโมงสะสมรายคน เปรียบเทียบกับเป้าหมาย ตลอดช่วงฝึกงาน</div>
+            <div class="report-link"><i class="ti ti-arrow-right"></i> สร้างรายงาน</div>
+          </div>
+          <div class="report-card" onclick="showReport('leave')">
+            <div class="report-icon ri-purple"><i class="ti ti-calendar-off"></i></div>
+            <div class="report-title">รายงานการลา</div>
+            <div class="report-desc">สรุปวันลาแต่ละประเภท ลาป่วย ลากิจ พักร้อน รายบุคคล</div>
+            <div class="report-link"><i class="ti ti-arrow-right"></i> สร้างรายงาน</div>
+          </div>
+          <div class="report-card" onclick="showReport('journal')">
+            <div class="report-icon ri-amber"><i class="ti ti-notebook"></i></div>
+            <div class="report-title">รายงานบันทึกฝึกงาน</div>
+            <div class="report-desc">สรุปบันทึกประจำวัน งานที่ทำ และความก้าวหน้าของนักศึกษา</div>
+            <div class="report-link"><i class="ti ti-arrow-right"></i> สร้างรายงาน</div>
+          </div>
+          <div class="report-card" onclick="showReport('summary')">
+            <div class="report-icon ri-green"><i class="ti ti-chart-bar"></i></div>
+            <div class="report-title">รายงานภาพรวม</div>
+            <div class="report-desc">ภาพรวมนักศึกษาทั้งหมด ข้อมูลเปรียบเทียบ สรุปประจำภาค</div>
+            <div class="report-link"><i class="ti ti-arrow-right"></i> สร้างรายงาน</div>
+          </div>
+          <div class="report-card" onclick="exportAllData()">
+            <div class="report-icon ri-coral"><i class="ti ti-file-export"></i></div>
+            <div class="report-title">ส่งออกข้อมูลทั้งหมด</div>
+            <div class="report-desc">ส่งออกข้อมูลทุกหมวดเป็นไฟล์ CSV สำหรับนำไปวิเคราะห์</div>
+            <div class="report-link"><i class="ti ti-download"></i> ดาวน์โหลด</div>
+          </div>
+        </div>
+
+        <div class="card" id="report-output" style="display:none;">
+          <div class="card-header" id="report-output-header"></div>
+          <div id="report-output-body"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════ MODALS ════════════════════ -->
+
+<!-- Modal: Add Student -->
+<div class="modal-overlay" id="modal-add-student">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">เพิ่มนักศึกษาใหม่</span>
+      <button class="modal-close" onclick="closeModal('modal-add-student')"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>ชื่อ <span class="required">*</span></label>
+          <input type="text" id="st-fname" placeholder="ชื่อ">
+        </div>
+        <div class="form-group">
+          <label>นามสกุล <span class="required">*</span></label>
+          <input type="text" id="st-lname" placeholder="นามสกุล">
+        </div>
+        <div class="form-group">
+          <label>รหัสนักศึกษา <span class="required">*</span></label>
+          <input type="text" id="st-id" placeholder="เช่น 6601234001">
+        </div>
+        <div class="form-group">
+          <label>เบอร์โทรศัพท์</label>
+          <input type="tel" id="st-tel" placeholder="เช่น 081-234-5678">
+        </div>
+        <div class="form-group">
+          <label>คณะ <span class="required">*</span></label>
+          <input type="text" id="st-faculty" placeholder="เช่น วิศวกรรมศาสตร์">
+        </div>
+        <div class="form-group">
+          <label>สาขาวิชา <span class="required">*</span></label>
+          <input type="text" id="st-major" placeholder="เช่น วิศวกรรมคอมพิวเตอร์">
+        </div>
+        <div class="form-group form-full">
+          <label>สถานประกอบการ <span class="required">*</span></label>
+          <input type="text" id="st-company" placeholder="ชื่อบริษัท / หน่วยงาน">
+        </div>
+        <div class="form-group form-full">
+          <label>ที่อยู่สถานประกอบการ</label>
+          <input type="text" id="st-address" placeholder="ที่อยู่">
+        </div>
+        <div class="form-group">
+          <label>อาจารย์นิเทศก์</label>
+          <input type="text" id="st-advisor" placeholder="ชื่ออาจารย์">
+        </div>
+        <div class="form-group">
+          <label>พี่เลี้ยงในสถานประกอบการ</label>
+          <input type="text" id="st-mentor" placeholder="ชื่อพี่เลี้ยง">
+        </div>
+        <div class="form-group">
+          <label>วันที่เริ่มฝึกงาน <span class="required">*</span></label>
+          <input type="date" id="st-start">
+        </div>
+        <div class="form-group">
+          <label>วันที่สิ้นสุดฝึกงาน <span class="required">*</span></label>
+          <input type="date" id="st-end">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-add-student')">ยกเลิก</button>
+      <button class="btn btn-primary" onclick="addStudent()"><i class="ti ti-device-floppy"></i> บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Check-in -->
+<div class="modal-overlay" id="modal-checkin">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">บันทึกเวลาเข้า-ออกงาน</span>
+      <button class="modal-close" onclick="closeModal('modal-checkin')"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>นักศึกษา <span class="required">*</span></label>
+          <select id="ck-student"></select>
+        </div>
+        <div class="form-group">
+          <label>วันที่ <span class="required">*</span></label>
+          <input type="date" id="ck-date">
+        </div>
+        <div class="form-group">
+          <label>เวลาเข้างาน</label>
+          <input type="time" id="ck-in">
+        </div>
+        <div class="form-group">
+          <label>เวลาออกงาน</label>
+          <input type="time" id="ck-out">
+        </div>
+        <div class="form-group">
+          <label>สถานะ <span class="required">*</span></label>
+          <select id="ck-status">
+            <option value="เข้างาน">เข้างาน</option>
+            <option value="มาสาย">มาสาย</option>
+            <option value="ขาด">ขาด</option>
+            <option value="ลา">ลา</option>
+            <option value="WFH">WFH</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>หมายเหตุ</label>
+          <input type="text" id="ck-note" placeholder="หมายเหตุเพิ่มเติม">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-checkin')">ยกเลิก</button>
+      <button class="btn btn-primary" onclick="addCheckin()"><i class="ti ti-device-floppy"></i> บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Add Journal -->
+<div class="modal-overlay" id="modal-add-journal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">เพิ่มบันทึกการฝึกงาน</span>
+      <button class="modal-close" onclick="closeModal('modal-add-journal')"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>นักศึกษา <span class="required">*</span></label>
+          <select id="jn-student"></select>
+        </div>
+        <div class="form-group">
+          <label>วันที่ <span class="required">*</span></label>
+          <input type="date" id="jn-date">
+        </div>
+        <div class="form-group form-full">
+          <label>หัวข้อ / งานที่ทำ <span class="required">*</span></label>
+          <input type="text" id="jn-title" placeholder="เช่น พัฒนา REST API, ออกแบบ UI">
+        </div>
+        <div class="form-group">
+          <label>ประเภทบันทึก</label>
+          <select id="jn-type">
+            <option>บันทึกประจำวัน</option>
+            <option>รายสัปดาห์</option>
+            <option>รายเดือน</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>แท็ก / หัวข้อ</label>
+          <input type="text" id="jn-tag" placeholder="เช่น Backend, Design, Testing">
+        </div>
+        <div class="form-group form-full">
+          <label>รายละเอียดงานที่ทำ <span class="required">*</span></label>
+          <textarea id="jn-desc" placeholder="อธิบายงานที่ทำในวันนี้..." style="min-height:100px;"></textarea>
+        </div>
+        <div class="form-group form-full">
+          <label>สิ่งที่เรียนรู้ / ปัญหาและการแก้ไข</label>
+          <textarea id="jn-learn" placeholder="สิ่งที่ได้เรียนรู้ ปัญหาที่พบ และวิธีแก้ไข..." style="min-height:80px;"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-add-journal')">ยกเลิก</button>
+      <button class="btn btn-primary" onclick="addJournal()"><i class="ti ti-device-floppy"></i> บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Add Leave -->
+<div class="modal-overlay" id="modal-add-leave">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">ยื่นใบลา</span>
+      <button class="modal-close" onclick="closeModal('modal-add-leave')"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>นักศึกษา <span class="required">*</span></label>
+          <select id="lv-student"></select>
+        </div>
+        <div class="form-group">
+          <label>ประเภทการลา <span class="required">*</span></label>
+          <select id="lv-type">
+            <option value="ลาป่วย">ลาป่วย</option>
+            <option value="ลากิจ">ลากิจ</option>
+            <option value="ลาพักร้อน">ลาพักร้อน</option>
+            <option value="อื่น ๆ">อื่น ๆ</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>วันที่เริ่มลา <span class="required">*</span></label>
+          <input type="date" id="lv-start">
+        </div>
+        <div class="form-group">
+          <label>วันที่สิ้นสุด <span class="required">*</span></label>
+          <input type="date" id="lv-end">
+        </div>
+        <div class="form-group form-full">
+          <label>เหตุผลการลา <span class="required">*</span></label>
+          <textarea id="lv-reason" placeholder="ระบุเหตุผลการลา..." style="min-height:80px;"></textarea>
+        </div>
+        <div class="form-group form-full">
+          <label>ไฟล์แนบ (ถ้ามี)</label>
+          <input type="file" id="lv-file" accept=".pdf,.jpg,.png">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-add-leave')">ยกเลิก</button>
+      <button class="btn btn-primary" onclick="addLeave()"><i class="ti ti-send"></i> ยื่นใบลา</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Student Detail -->
+<div class="modal-overlay" id="modal-student-detail">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">ข้อมูลนักศึกษา</span>
+      <button class="modal-close" onclick="closeModal('modal-student-detail')"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body" id="student-detail-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-danger btn-sm" id="btn-delete-student">
+        <i class="ti ti-trash"></i> ลบ
+      </button>
+      <button class="btn btn-secondary" onclick="closeModal('modal-student-detail')">ปิด</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+// ══════════════════════════════════════════════
+// DATA STORE
+// ══════════════════════════════════════════════
+const DB_KEY = 'interntrack_v2';
+
+function loadDB() {
+  try {
+    const raw = localStorage.getItem(DB_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  return { students: [], timekeeping: [], journals: [], leaves: [], activities: [] };
+}
+
+function saveDB() { localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+
+let db = loadDB();
+
+// Seed demo data if empty
+if (db.students.length === 0) {
+  const today = new Date().toISOString().split('T')[0];
+  const endDate = new Date(Date.now() + 90*86400000).toISOString().split('T')[0];
+  db.students = [
+    { id: 's1', fname:'สรัชธร', lname:'วัฒนกิจ', code:'6601234001', tel:'081-234-5678', faculty:'เทคโนโลยีสารสนเทศ', major:'วิทยาการคอมพิวเตอร์', company:'ABC Technology Co., Ltd.', address:'กรุงเทพ', advisor:'ผศ.ดร.สมชาย มีดี', mentor:'คุณวิชัย ใจดี', start:'2025-05-01', end:endDate, status:'กำลังฝึก', avatar:'av-blue' },
+    { id: 's2', fname:'พนัสนันท์', lname:'โชติสกุล', code:'6601234002', tel:'082-345-6789', faculty:'วิศวกรรมศาสตร์', major:'วิศวกรรมคอมพิวเตอร์', company:'XYZ Development Ltd.', address:'นนทบุรี', advisor:'รศ.ดร.วิชาญ เก่งมาก', mentor:'คุณประสิทธิ์ ทำงานดี', start:'2025-05-01', end:endDate, status:'กำลังฝึก', avatar:'av-green' },
+    { id: 's3', fname:'นภัสรา', lname:'สุขสบาย', code:'6601234003', tel:'083-456-7890', faculty:'เทคโนโลยีสารสนเทศ', major:'ระบบสารสนเทศ', company:'DEF Corporation', address:'ปทุมธานี', advisor:'ผศ.สุภาพร สอนเก่ง', mentor:'คุณมาลี รักงาน', start:'2025-05-01', end:endDate, status:'กำลังฝึก', avatar:'av-amber' },
+    { id: 's4', fname:'ธนภัทร', lname:'มีทรัพย์', code:'6601234004', tel:'084-567-8901', faculty:'บริหารธุรกิจ', major:'การบัญชี', company:'GHI Accounting Ltd.', address:'สมุทรปราการ', advisor:'อ.ดร.นิรันดร์ บัญชีดี', mentor:'คุณอรุณ เลขดี', start:'2025-05-01', end:endDate, status:'กำลังฝึก', avatar:'av-coral' },
+  ];
+
+  const yesterday = new Date(Date.now()-86400000).toISOString().split('T')[0];
+  db.timekeeping = [
+    { id:'t1', studentId:'s1', date:today, in:'08:32', out:'', status:'เข้างาน', note:'' },
+    { id:'t2', studentId:'s2', date:today, in:'09:05', out:'', status:'มาสาย', note:'รถติด' },
+    { id:'t3', studentId:'s3', date:today, in:'', out:'', status:'ลา', note:'' },
+    { id:'t4', studentId:'s4', date:today, in:'08:28', out:'', status:'เข้างาน', note:'' },
+    { id:'t5', studentId:'s1', date:yesterday, in:'08:30', out:'17:35', status:'เข้างาน', note:'' },
+    { id:'t6', studentId:'s2', date:yesterday, in:'08:45', out:'17:30', status:'เข้างาน', note:'' },
+    { id:'t7', studentId:'s3', date:yesterday, in:'08:25', out:'17:28', status:'เข้างาน', note:'' },
+    { id:'t8', studentId:'s4', date:yesterday, in:'08:30', out:'17:40', status:'เข้างาน', note:'' },
+  ];
+
+  db.journals = [
+    { id:'j1', studentId:'s1', date:today, title:'พัฒนา REST API โมดูลผู้ใช้งาน', type:'บันทึกประจำวัน', tag:'Backend', desc:'พัฒนา REST API สำหรับโมดูลจัดการผู้ใช้งาน ใช้ Node.js + Express ทดสอบด้วย Postman พบปัญหาเรื่อง CORS และแก้ไขได้', learn:'เรียนรู้การตั้งค่า CORS middleware และการจัดการ JWT token' },
+    { id:'j2', studentId:'s4', date:today, title:'จัดทำรายงานสรุปยอดขายเดือนเมษายน', type:'บันทึกประจำวัน', tag:'รายงาน', desc:'จัดทำรายงานสรุปยอดขายประจำเดือนเมษายน ใช้ Excel PivotTable และสร้าง Dashboard ใน Power BI', learn:'เรียนรู้การใช้ DAX formula ใน Power BI สำหรับการคำนวณ KPI' },
+    { id:'j3', studentId:'s2', date:yesterday, title:'ออกแบบ UI/UX หน้า Dashboard ใหม่', type:'บันทึกประจำวัน', tag:'Design', desc:'ออกแบบ UI/UX สำหรับหน้า Dashboard ใหม่ ใช้ Figma สร้าง Wireframe และ Prototype ประชุมกับทีม', learn:'เรียนรู้หลักการ Design System และการสร้าง Component Library' },
+  ];
+
+  db.leaves = [
+    { id:'l1', studentId:'s3', type:'ลาป่วย', start:today, end:today, days:1, reason:'ไม่สบาย มีไข้สูง', status:'รออนุมัติ', file:'' },
+    { id:'l2', studentId:'s1', type:'ลากิจ', start:'2025-05-15', end:'2025-05-15', days:1, reason:'ธุระส่วนตัวสำคัญ', status:'รออนุมัติ', file:'' },
+    { id:'l3', studentId:'s2', type:'ลาป่วย', start:'2025-05-03', end:'2025-05-03', days:1, reason:'พบแพทย์ตามนัด', status:'อนุมัติ', file:'' },
+  ];
+
+  db.activities = [
+    { type:'checkin', icon:'ti-clock', color:'ai-green', text:'<strong>สรัชธร วัฒนกิจ</strong> บันทึกเวลาเข้างาน', time:'08:32' },
+    { type:'journal', icon:'ti-notebook', color:'ai-purple', text:'<strong>ธนภัทร มีทรัพย์</strong> ส่งบันทึกประจำวัน', time:'09:05' },
+    { type:'leave', icon:'ti-calendar-off', color:'ai-amber', text:'<strong>นภัสรา สุขสบาย</strong> ยื่นใบลาป่วย — รออนุมัติ', time:'10:15' },
+    { type:'checkin', icon:'ti-clock', color:'ai-green', text:'<strong>พนัสนันท์ โชติสกุล</strong> บันทึกเวลาเข้างาน (มาสาย)', time:'09:05' },
+  ];
+  saveDB();
+}
+
+// ══════════════════════════════════════════════
+// NAV
+// ══════════════════════════════════════════════
+let currentPage = 'dashboard';
+
+function navigate(page, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const el = document.getElementById('page-' + page);
+  if (el) el.classList.add('active');
+  if (btn) btn.classList.add('active');
+  const titles = {
+    dashboard: 'Dashboard', students: 'จัดการนักศึกษา', timekeeping: 'เวลาเข้า-ออกงาน',
+    journal: 'บันทึกการฝึกงาน', leave: 'ระบบลา', reports: 'รายงานข้อมูล'
+  };
+  document.getElementById('topbar-title').textContent = titles[page] || page;
+  currentPage = page;
+  const renderers = {
+    dashboard: renderDashboard, students: renderStudents,
+    timekeeping: renderTimekeeping, journal: renderJournal,
+    leave: renderLeave, reports: () => {}
+  };
+  if (renderers[page]) renderers[page]();
+}
+
+// ══════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════
+function getStudent(id) { return db.students.find(s => s.id === id); }
+function studentName(id) { const s = getStudent(id); return s ? s.fname + ' ' + s.lname : '—'; }
+function studentInitials(id) { const s = getStudent(id); return s ? s.fname[0] + s.lname[0] : '?'; }
+function studentAvatar(id) { const s = getStudent(id); return s ? s.avatar : 'av-blue'; }
+
+function formatDate(d) {
+  if (!d) return '—';
+  const [y, m, day] = d.split('-');
+  const months = ['','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+  return `${parseInt(day)} ${months[parseInt(m)]} ${parseInt(y)+543}`;
+}
+
+function today() { return new Date().toISOString().split('T')[0]; }
+
+function calcHours(inTime, outTime) {
+  if (!inTime || !outTime) return '—';
+  const [ih, im] = inTime.split(':').map(Number);
+  const [oh, om] = outTime.split(':').map(Number);
+  const mins = (oh*60+om) - (ih*60+im);
+  if (mins <= 0) return '—';
+  return (mins/60).toFixed(1) + ' ชม.';
+}
+
+function daysBetween(s, e) {
+  if (!s || !e) return 1;
+  const ms = new Date(e) - new Date(s);
+  return Math.max(1, Math.round(ms/86400000) + 1);
+}
+
+const AVATARS = ['av-blue','av-green','av-amber','av-coral','av-purple','av-teal'];
+let avatarIdx = 0;
+function nextAvatar() { return AVATARS[avatarIdx++ % AVATARS.length]; }
+
+function uid() { return 's' + Date.now() + Math.random().toString(36).slice(2,6); }
+
+// ══════════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════════
+function toast(msg, type='success') {
+  const icons = { success:'ti-circle-check', error:'ti-alert-circle', info:'ti-info-circle' };
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<i class="ti ${icons[type]}"></i><span>${msg}</span>`;
+  document.getElementById('toast-container').appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+// ══════════════════════════════════════════════
+// MODAL
+// ══════════════════════════════════════════════
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); });
+});
+
+function populateStudentSelects() {
+  const selects = ['ck-student','jn-student','lv-student'];
+  selects.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.innerHTML = db.students.filter(s => s.status === 'กำลังฝึก')
+      .map(s => `<option value="${s.id}">${s.fname} ${s.lname}</option>`).join('');
+  });
+}
+
+// ══════════════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════════════
+function renderDashboard() {
+  const todayStr = today();
+  const todayTK = db.timekeeping.filter(t => t.date === todayStr);
+  const active = db.students.filter(s => s.status === 'กำลังฝึก').length;
+  const presentToday = todayTK.filter(t => t.status === 'เข้างาน' || t.status === 'มาสาย').length;
+  const pendingLeaves = db.leaves.filter(l => l.status === 'รออนุมัติ').length;
+  const weekJournals = db.journals.length;
+
+  document.getElementById('metrics-grid').innerHTML = `
+    <div class="metric-card">
+      <div class="metric-icon mi-blue"><i class="ti ti-users"></i></div>
+      <div class="metric-label">นักศึกษาทั้งหมด</div>
+      <div class="metric-value">${db.students.length}</div>
+      <div class="metric-trend trend-up"><i class="ti ti-trending-up"></i> กำลังฝึก ${active} คน</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-icon mi-green"><i class="ti ti-user-check"></i></div>
+      <div class="metric-label">เข้างานวันนี้</div>
+      <div class="metric-value">${presentToday}</div>
+      <div class="metric-trend trend-neutral">${active > 0 ? Math.round(presentToday/active*100) : 0}% ของทั้งหมด</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-icon mi-amber"><i class="ti ti-calendar-off"></i></div>
+      <div class="metric-label">คำขอลารออนุมัติ</div>
+      <div class="metric-value">${pendingLeaves}</div>
+      <div class="metric-trend ${pendingLeaves > 0 ? 'trend-down' : 'trend-up'}">${pendingLeaves > 0 ? 'ต้องดำเนินการ' : 'ไม่มีรายการ'}</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-icon mi-purple"><i class="ti ti-notebook"></i></div>
+      <div class="metric-label">บันทึกทั้งหมด</div>
+      <div class="metric-value">${weekJournals}</div>
+      <div class="metric-trend trend-up">รายการในระบบ</div>
+    </div>
+  `;
+
+  const cnts = { เข้างาน:0, มาสาย:0, ขาด:0, ลา:0, WFH:0 };
+  todayTK.forEach(t => { if (cnts[t.status] !== undefined) cnts[t.status]++; });
+  document.getElementById('status-strip').innerHTML = `
+    <div class="status-pill sp-green"><div class="dot"></div> เข้างาน ${cnts['เข้างาน']}</div>
+    <div class="status-pill sp-amber"><div class="dot"></div> มาสาย ${cnts['มาสาย']}</div>
+    <div class="status-pill sp-red"><div class="dot"></div> ขาด ${cnts['ขาด']}</div>
+    <div class="status-pill sp-purple"><div class="dot"></div> ลา ${cnts['ลา']}</div>
+    <div class="status-pill sp-blue"><div class="dot"></div> WFH ${cnts['WFH']}</div>
+    <div class="status-pill sp-gray"><div class="dot"></div> ยังไม่บันทึก ${Math.max(0,active-todayTK.length)}</div>
+  `;
+
+  const recent = db.students.slice(-4).reverse();
+  document.getElementById('recent-students').innerHTML = recent.map(s => {
+    const tkToday = db.timekeeping.find(t => t.studentId === s.id && t.date === todayStr);
+    const st = tkToday ? tkToday.status : 'ยังไม่บันทึก';
+    const bc = {'เข้างาน':'badge-present','มาสาย':'badge-late','ขาด':'badge-absent','ลา':'badge-leave','ยังไม่บันทึก':'badge-gray'}[st] || 'badge-gray';
+    return `<div class="activity-item">
+      <div class="avatar ${s.avatar}">${s.fname[0]}${s.lname[0]}</div>
+      <div style="flex:1"><div style="font-size:13px;font-weight:500;">${s.fname} ${s.lname}</div>
+      <div style="font-size:11px;color:var(--text-3);">${s.faculty} • ${s.company}</div></div>
+      <span class="badge ${bc}">${st}</span>
+    </div>`;
+  }).join('');
+
+  const rates = [75, 88, 92, 80, 87];
+  const colors = ['#B5D4F4','#85B7EB','#378ADD','#85B7EB','#185FA5'];
+  document.getElementById('week-chart').innerHTML = rates.map((r,i) =>
+    `<div class="chart-bar" style="height:${r}%;background:${colors[i]};" title="${r}%"></div>`
+  ).join('');
+  const avg = Math.round(rates.reduce((a,b)=>a+b,0)/rates.length);
+  document.getElementById('week-avg').textContent = avg + '%';
+  document.getElementById('week-label').textContent = 'สัปดาห์นี้';
+
+  document.getElementById('activity-list').innerHTML = db.activities.slice(0,5).map(a =>
+    `<div class="activity-item">
+      <div class="activity-icon ${a.color}"><i class="ti ${a.icon}"></i></div>
+      <div class="activity-text">${a.text}</div>
+      <div class="activity-time">${a.time}</div>
+    </div>`
+  ).join('') || '<div class="empty-state"><i class="ti ti-history"></i><p>ยังไม่มีกิจกรรม</p></div>';
+
+  document.getElementById('dash-period').textContent = `ภาคการฝึกงาน 1/2568 • ${formatDate(today())}`;
+  updateBadges();
+}
+
+function refreshDashboard() { renderDashboard(); toast('อัปเดตข้อมูลแล้ว','info'); }
+
+function updateBadges() {
+  const cnt = db.students.length;
+  document.getElementById('badge-students').textContent = cnt;
+  const leaves = db.leaves.filter(l => l.status === 'รออนุมัติ').length;
+  const badge = document.getElementById('badge-leave');
+  const dot = document.getElementById('notif-dot');
+  if (leaves > 0) {
+    badge.style.display = 'inline'; badge.textContent = leaves;
+    if (dot) dot.style.display = 'block';
+  } else {
+    badge.style.display = 'none';
+    if (dot) dot.style.display = 'none';
+  }
+}
+
+// ══════════════════════════════════════════════
+// STUDENTS
+// ══════════════════════════════════════════════
+function renderStudents() {
+  document.getElementById('student-count-label').textContent = `นักศึกษาฝึกงานทั้งหมด ${db.students.length} คน`;
+  const faculties = [...new Set(db.students.map(s => s.faculty))];
+  const ff = document.getElementById('student-faculty-filter');
+  ff.innerHTML = '<option value="">ทุกคณะ</option>' + faculties.map(f => `<option>${f}</option>`).join('');
+  renderStudentTable();
+}
+
+function renderStudentTable() {
+  const q = (document.getElementById('student-search')?.value || '').toLowerCase();
+  const sf = document.getElementById('student-status-filter')?.value || '';
+  const ff = document.getElementById('student-faculty-filter')?.value || '';
+
+  let rows = db.students.filter(s => {
+    const match = !q || `${s.fname} ${s.lname} ${s.code} ${s.company}`.toLowerCase().includes(q);
+    const stMatch = !sf || s.status === sf;
+    const fMatch = !ff || s.faculty === ff;
+    return match && stMatch && fMatch;
+  });
+
+  const statusMap = { 'กำลังฝึก':'badge-present','เสร็จสิ้น':'badge-gray','พักการฝึก':'badge-leave' };
+  document.getElementById('student-tbody').innerHTML = rows.length ? rows.map(s => `
+    <tr>
+      <td><div class="person-row"><div class="avatar ${s.avatar}">${s.fname[0]}${s.lname[0]}</div>
+      <div class="person-info"><div class="name">${s.fname} ${s.lname}</div><div class="sub">${s.tel||'—'}</div></div></div></td>
+      <td>${s.code}</td>
+      <td>${s.faculty}<br><span style="font-size:11px;color:var(--text-3);">${s.major}</span></td>
+      <td>${s.company}</td>
+      <td>${s.advisor||'—'}</td>
+      <td style="font-size:12px;color:var(--text-3);">${formatDate(s.start)} –<br>${formatDate(s.end)}</td>
+      <td><span class="badge ${statusMap[s.status]||'badge-gray'}">${s.status}</span></td>
+      <td><button class="btn btn-secondary btn-sm" onclick="showStudentDetail('${s.id}')"><i class="ti ti-eye"></i> ดู</button></td>
+    </tr>`).join('')
+  : `<tr><td colspan="8"><div class="empty-state"><i class="ti ti-user-off"></i><p>ไม่พบข้อมูลนักศึกษา</p></div></td></tr>`;
+}
+
+function addStudent() {
+  const fname = document.getElementById('st-fname').value.trim();
+  const lname = document.getElementById('st-lname').value.trim();
+  const code = document.getElementById('st-id').value.trim();
+  const faculty = document.getElementById('st-faculty').value.trim();
+  const major = document.getElementById('st-major').value.trim();
+  const company = document.getElementById('st-company').value.trim();
+  const start = document.getElementById('st-start').value;
+  const end = document.getElementById('st-end').value;
+
+  if (!fname || !lname || !code || !faculty || !major || !company || !start || !end) {
+    toast('กรุณากรอกข้อมูลที่จำเป็น (*)', 'error'); return;
+  }
+  if (db.students.find(s => s.code === code)) {
+    toast('รหัสนักศึกษานี้มีในระบบแล้ว', 'error'); return;
+  }
+
+  const s = {
+    id: uid(), fname, lname, code,
+    tel: document.getElementById('st-tel').value.trim(),
+    faculty, major, company,
+    address: document.getElementById('st-address').value.trim(),
+    advisor: document.getElementById('st-advisor').value.trim(),
+    mentor: document.getElementById('st-mentor').value.trim(),
+    start, end, status: 'กำลังฝึก', avatar: nextAvatar()
+  };
+  db.students.push(s);
+  db.activities.unshift({ type:'student', icon:'ti-user-plus', color:'ai-blue', text:`<strong>${fname} ${lname}</strong> เพิ่มเข้าระบบ`, time: new Date().toLocaleTimeString('th',{hour:'2-digit',minute:'2-digit'}) });
+  saveDB();
+  closeModal('modal-add-student');
+  ['st-fname','st-lname','st-id','st-tel','st-faculty','st-major','st-company','st-address','st-advisor','st-mentor'].forEach(id => document.getElementById(id).value='');
+  ['st-start','st-end'].forEach(id => document.getElementById(id).value='');
+  renderStudents();
+  updateBadges();
+  toast(`เพิ่ม ${fname} ${lname} เรียบร้อย`);
+}
+
+function showStudentDetail(id) {
+  const s = getStudent(id);
+  if (!s) return;
+  const tkAll = db.timekeeping.filter(t => t.studentId === id);
+  const present = tkAll.filter(t => t.status === 'เข้างาน' || t.status === 'มาสาย').length;
+  const lvsAll = db.leaves.filter(l => l.studentId === id);
+  const jns = db.journals.filter(j => j.studentId === id);
+  document.getElementById('student-detail-body').innerHTML = `
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;">
+      <div class="avatar ${s.avatar}" style="width:52px;height:52px;font-size:16px;">${s.fname[0]}${s.lname[0]}</div>
+      <div>
+        <div style="font-size:17px;font-weight:600;">${s.fname} ${s.lname}</div>
+        <div style="font-size:12px;color:var(--text-3);">${s.code} • ${s.faculty} / ${s.major}</div>
+        <span class="badge badge-active" style="margin-top:5px;">${s.status}</span>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="form-grid" style="font-size:13px;gap:10px;">
+      <div><span style="color:var(--text-3);">สถานประกอบการ</span><br><strong>${s.company}</strong></div>
+      <div><span style="color:var(--text-3);">เบอร์โทร</span><br><strong>${s.tel||'—'}</strong></div>
+      <div><span style="color:var(--text-3);">อาจารย์นิเทศก์</span><br><strong>${s.advisor||'—'}</strong></div>
+      <div><span style="color:var(--text-3);">พี่เลี้ยง</span><br><strong>${s.mentor||'—'}</strong></div>
+      <div><span style="color:var(--text-3);">ช่วงฝึกงาน</span><br><strong>${formatDate(s.start)} – ${formatDate(s.end)}</strong></div>
+      <div><span style="color:var(--text-3);">ที่อยู่</span><br><strong>${s.address||'—'}</strong></div>
+    </div>
+    <div class="divider"></div>
+    <div style="display:flex;gap:12px;font-size:13px;">
+      <div style="flex:1;background:var(--green-50);border-radius:var(--radius);padding:10px;text-align:center;">
+        <div style="font-size:22px;font-weight:600;color:var(--green-600);">${present}</div>
+        <div style="color:var(--green-600);">วันที่เข้างาน</div>
+      </div>
+      <div style="flex:1;background:var(--purple-50);border-radius:var(--radius);padding:10px;text-align:center;">
+        <div style="font-size:22px;font-weight:600;color:var(--purple-800);">${lvsAll.length}</div>
+        <div style="color:var(--purple-800);">วันลา</div>
+      </div>
+      <div style="flex:1;background:var(--blue-50);border-radius:var(--radius);padding:10px;text-align:center;">
+        <div style="font-size:22px;font-weight:600;color:var(--blue-600);">${jns.length}</div>
+        <div style="color:var(--blue-600);">บันทึก</div>
+      </div>
+    </div>
+  `;
+  document.getElementById('btn-delete-student').onclick = () => deleteStudent(id);
+  openModal('modal-student-detail');
+}
+
+function deleteStudent(id) {
+  if (!confirm('ลบนักศึกษานี้ออกจากระบบ?')) return;
+  db.students = db.students.filter(s => s.id !== id);
+  db.timekeeping = db.timekeeping.filter(t => t.studentId !== id);
+  db.journals = db.journals.filter(j => j.studentId !== id);
+  db.leaves = db.leaves.filter(l => l.studentId !== id);
+  saveDB();
+  closeModal('modal-student-detail');
+  renderStudents(); updateBadges();
+  toast('ลบนักศึกษาเรียบร้อย');
+}
+
+// ══════════════════════════════════════════════
+// TIMEKEEPING
+// ══════════════════════════════════════════════
+function renderTimekeeping() {
+  const todayStr = today();
+  const dateFilter = document.getElementById('tk-date-filter')?.value || todayStr;
+  if (!document.getElementById('tk-date-filter').value) document.getElementById('tk-date-filter').value = todayStr;
+  document.getElementById('tk-date-label').textContent = formatDate(dateFilter);
+
+  const records = db.timekeeping.filter(t => t.date === dateFilter);
+  const active = db.students.filter(s => s.status === 'กำลังฝึก');
+
+  const cnts = { เข้างาน:0, มาสาย:0, ขาด:0, ลา:0, WFH:0 };
+  records.forEach(t => { if (cnts[t.status] !== undefined) cnts[t.status]++; });
+
+  const totalPresent = cnts['เข้างาน'] + cnts['มาสาย'];
+  const totalCheckedOut = records.filter(t => t.out).length;
+
+  document.getElementById('checkin-stats').innerHTML = `
+    <div class="checkin-card">
+      <div class="ck-label">เวลาเข้างานมาตรฐาน</div>
+      <div class="ck-time">08:30</div>
+      <div class="ck-meta">เข้างานแล้ว ${totalPresent} / ${active.length} คน</div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${active.length?Math.round(totalPresent/active.length*100):0}%;background:var(--green-200);"></div></div>
+    </div>
+    <div class="checkin-card">
+      <div class="ck-label">เวลาออกงานมาตรฐาน</div>
+      <div class="ck-time">17:30</div>
+      <div class="ck-meta">ออกงานแล้ว ${totalCheckedOut} คน</div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${active.length?Math.round(totalCheckedOut/active.length*100):0}%;background:var(--blue-200);"></div></div>
+    </div>
+    <div class="checkin-card">
+      <div class="ck-label">สรุปวันนี้</div>
+      <div class="ck-time">${Math.round(totalPresent/(active.length||1)*100)}%</div>
+      <div class="ck-meta">อัตราการเข้างาน</div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${Math.round(totalPresent/(active.length||1)*100)}%;background:var(--purple-100);"></div></div>
+    </div>
+  `;
+
+  document.getElementById('tk-status-strip').innerHTML = `
+    <div class="status-pill sp-green"><div class="dot"></div> เข้างาน ${cnts['เข้างาน']}</div>
+    <div class="status-pill sp-amber"><div class="dot"></div> มาสาย ${cnts['มาสาย']}</div>
+    <div class="status-pill sp-red"><div class="dot"></div> ขาด ${cnts['ขาด']}</div>
+    <div class="status-pill sp-purple"><div class="dot"></div> ลา ${cnts['ลา']}</div>
+    <div class="status-pill sp-blue"><div class="dot"></div> WFH ${cnts['WFH']}</div>
+  `;
+
+  const statMap = { 'เข้างาน':'badge-present','มาสาย':'badge-late','ขาด':'badge-absent','ลา':'badge-leave','WFH':'badge-active' };
+  const allRows = [];
+  active.forEach(s => {
+    const rec = records.find(t => t.studentId === s.id);
+    if (rec) allRows.push({ s, rec });
+    else allRows.push({ s, rec: null });
+  });
+
+  document.getElementById('tk-tbody').innerHTML = allRows.map(({ s, rec }) => {
+    if (rec) {
+      return `<tr>
+        <td><div class="person-row"><div class="avatar ${s.avatar}">${s.fname[0]}${s.lname[0]}</div>
+        <div class="person-info"><div class="name">${s.fname} ${s.lname}</div></div></div></td>
+        <td>${rec.in||'—'}</td><td>${rec.out||'—'}</td>
+        <td>${calcHours(rec.in,rec.out)}</td>
+        <td><span class="badge ${statMap[rec.status]||'badge-gray'}">${rec.status}</span></td>
+        <td style="font-size:12px;color:var(--text-3);">${rec.note||'—'}</td>
+        <td><button class="btn btn-secondary btn-sm" onclick="deleteCheckin('${rec.id}')"><i class="ti ti-trash"></i></button></td>
+      </tr>`;
+    }
+    return `<tr>
+      <td><div class="person-row"><div class="avatar ${s.avatar}">${s.fname[0]}${s.lname[0]}</div>
+      <div class="person-info"><div class="name">${s.fname} ${s.lname}</div></div></div></td>
+      <td>—</td><td>—</td><td>—</td>
+      <td><span class="badge badge-gray">ยังไม่บันทึก</span></td>
+      <td>—</td><td></td>
+    </tr>`;
+  }).join('');
+}
+
+function addCheckin() {
+  const sid = document.getElementById('ck-student').value;
+  const date = document.getElementById('ck-date').value;
+  const inTime = document.getElementById('ck-in').value;
+  const outTime = document.getElementById('ck-out').value;
+  const status = document.getElementById('ck-status').value;
+  const note = document.getElementById('ck-note').value;
+
+  if (!sid || !date || !status) { toast('กรุณาเลือกนักศึกษา วันที่ และสถานะ','error'); return; }
+
+  const existing = db.timekeeping.findIndex(t => t.studentId === sid && t.date === date);
+  if (existing >= 0) db.timekeeping.splice(existing, 1);
+
+  db.timekeeping.push({ id:'t'+Date.now(), studentId:sid, date, in:inTime, out:outTime, status, note });
+  db.activities.unshift({ type:'checkin', icon:'ti-clock', color:'ai-green', text:`<strong>${studentName(sid)}</strong> บันทึกเวลา ${status}`, time: new Date().toLocaleTimeString('th',{hour:'2-digit',minute:'2-digit'}) });
+  saveDB();
+  closeModal('modal-checkin');
+  renderTimekeeping();
+  toast('บันทึกเวลาเรียบร้อย');
+}
+
+function deleteCheckin(id) {
+  if (!confirm('ลบบันทึกนี้?')) return;
+  db.timekeeping = db.timekeeping.filter(t => t.id !== id);
+  saveDB(); renderTimekeeping(); toast('ลบบันทึกเรียบร้อย');
+}
+
+function exportAttendance() {
+  const dateFilter = document.getElementById('tk-date-filter')?.value || today();
+  const records = db.timekeeping.filter(t => t.date === dateFilter);
+  let csv = 'ชื่อ-นามสกุล,รหัส,เวลาเข้า,เวลาออก,ชั่วโมง,สถานะ,หมายเหตุ\n';
+  records.forEach(t => {
+    const s = getStudent(t.studentId);
+    if (s) csv += `${s.fname} ${s.lname},${s.code},${t.in||''},${t.out||''},${calcHours(t.in,t.out)},${t.status},${t.note}\n`;
+  });
+  downloadCSV(csv, `attendance_${dateFilter}.csv`);
+  toast('ดาวน์โหลด CSV แล้ว');
+}
+
+// ══════════════════════════════════════════════
+// JOURNAL
+// ══════════════════════════════════════════════
+function renderJournal() {
+  const q = (document.getElementById('journal-search')?.value||'').toLowerCase();
+  const sf = document.getElementById('journal-student-filter')?.value||'';
+  const tf = document.getElementById('journal-type-filter')?.value||'';
+
+  const sel = document.getElementById('journal-student-filter');
+  if (sel && sel.options.length <= 1) {
+    sel.innerHTML = '<option value="">ทุกคน</option>' + db.students.map(s => `<option value="${s.id}">${s.fname} ${s.lname}</option>`).join('');
+  }
+
+  let rows = db.journals.filter(j => {
+    const sMatch = !sf || j.studentId === sf;
+    const tMatch = !tf || j.type === tf;
+    const qMatch = !q || `${j.title} ${j.desc} ${j.tag}`.toLowerCase().includes(q);
+    return sMatch && tMatch && qMatch;
+  }).sort((a,b) => b.date.localeCompare(a.date));
+
+  const el = document.getElementById('journal-list');
+  if (!rows.length) {
+    el.innerHTML = '<div class="empty-state"><i class="ti ti-notebook-off"></i><p>ยังไม่มีบันทึก</p></div>';
+    return;
+  }
+  el.innerHTML = rows.map(j => `
+    <div class="log-item">
+      <div class="log-date-block">
+        <div class="log-date">${formatDate(j.date)}</div>
+        <div class="log-who">${studentName(j.studentId)}</div>
+        <span class="badge badge-topic" style="margin-top:5px;">${j.tag||j.type}</span>
+      </div>
+      <div class="log-body">
+        <div class="log-title">${j.title}</div>
+        <div class="log-desc">${j.desc}</div>
+        ${j.learn ? `<div style="margin-top:6px;padding:8px;background:var(--green-50);border-radius:var(--radius-sm);font-size:12px;color:var(--green-600);"><i class="ti ti-bulb" style="font-size:13px;"></i> ${j.learn}</div>` : ''}
+      </div>
+      <div class="log-actions">
+        <span class="badge badge-gray">${j.type}</span>
+        <button class="btn btn-secondary btn-sm" style="color:var(--red-600)" onclick="deleteJournal('${j.id}')"><i class="ti ti-trash"></i></button>
+      </div>
+    </div>`).join('');
+}
+
+function addJournal() {
+  const sid = document.getElementById('jn-student').value;
+  const date = document.getElementById('jn-date').value;
+  const title = document.getElementById('jn-title').value.trim();
+  const desc = document.getElementById('jn-desc').value.trim();
+
+  if (!sid || !date || !title || !desc) { toast('กรุณากรอกข้อมูลที่จำเป็น','error'); return; }
+
+  const j = {
+    id:'j'+Date.now(), studentId:sid, date, title,
+    type: document.getElementById('jn-type').value,
+    tag: document.getElementById('jn-tag').value.trim(),
+    desc, learn: document.getElementById('jn-learn').value.trim()
+  };
+  db.journals.push(j);
+  db.activities.unshift({ type:'journal', icon:'ti-notebook', color:'ai-purple', text:`<strong>${studentName(sid)}</strong> ส่งบันทึก: ${title}`, time: new Date().toLocaleTimeString('th',{hour:'2-digit',minute:'2-digit'}) });
+  saveDB();
+  closeModal('modal-add-journal');
+  ['jn-title','jn-tag','jn-desc','jn-learn'].forEach(id => document.getElementById(id).value='');
+  renderJournal();
+  toast('บันทึกสำเร็จ');
+}
+
+function deleteJournal(id) {
+  if (!confirm('ลบบันทึกนี้?')) return;
+  db.journals = db.journals.filter(j => j.id !== id);
+  saveDB(); renderJournal(); toast('ลบบันทึกแล้ว');
+}
+
+// ══════════════════════════════════════════════
+// LEAVE
+// ══════════════════════════════════════════════
+let leaveTab = 'all';
+
+function switchTab(section, tab, btn) {
+  document.querySelectorAll(`#page-${section} .tab-btn`).forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (section === 'leave') { leaveTab = tab; renderLeave(); }
+}
+
+function renderLeave() {
+  const pending = db.leaves.filter(l => l.status === 'รออนุมัติ').length;
+  document.getElementById('leave-count-label').textContent = `รออนุมัติ ${pending} รายการ`;
+
+  let rows = db.leaves;
+  if (leaveTab === 'pending') rows = rows.filter(l => l.status === 'รออนุมัติ');
+  else if (leaveTab === 'approved') rows = rows.filter(l => l.status === 'อนุมัติ');
+  else if (leaveTab === 'rejected') rows = rows.filter(l => l.status === 'ปฏิเสธ');
+  rows = [...rows].sort((a,b) => b.start.localeCompare(a.start));
+
+  const icons = { 'ลาป่วย':'ti-stethoscope','ลากิจ':'ti-user-off','ลาพักร้อน':'ti-beach','อื่น ๆ':'ti-calendar-event' };
+  const cls = { 'ลาป่วย':'lti-sick','ลากิจ':'lti-personal','ลาพักร้อน':'lti-vacation','อื่น ๆ':'lti-other' };
+  const stBadge = { 'รออนุมัติ':'badge-pending','อนุมัติ':'badge-approved','ปฏิเสธ':'badge-rejected' };
+
+  const el = document.getElementById('leave-list');
+  if (!rows.length) {
+    el.innerHTML = '<div class="empty-state"><i class="ti ti-calendar-off"></i><p>ไม่มีรายการ</p></div>'; return;
+  }
+  el.innerHTML = rows.map(l => {
+    const s = getStudent(l.studentId);
+    const actions = l.status === 'รออนุมัติ' ? `
+      <button class="btn btn-success btn-sm" onclick="updateLeave('${l.id}','อนุมัติ')"><i class="ti ti-check"></i> อนุมัติ</button>
+      <button class="btn btn-danger btn-sm" onclick="updateLeave('${l.id}','ปฏิเสธ')"><i class="ti ti-x"></i> ปฏิเสธ</button>` : '';
+    return `<div class="leave-item">
+      <div class="leave-type-icon ${cls[l.type]||'lti-other'}"><i class="ti ${icons[l.type]||'ti-calendar'}"></i></div>
+      <div class="leave-info">
+        <div class="leave-name">${s ? s.fname+' '+s.lname : '—'} — ${l.type}</div>
+        <div class="leave-detail">${formatDate(l.start)}${l.start!==l.end?' – '+formatDate(l.end):''} (${l.days} วัน)</div>
+        <div class="leave-meta">เหตุผล: ${l.reason}</div>
+      </div>
+      <div class="leave-actions">
+        <span class="badge ${stBadge[l.status]}">${l.status}</span>
+        ${actions}
+        <button class="btn btn-secondary btn-sm" style="color:var(--red-600)" onclick="deleteLeave('${l.id}')"><i class="ti ti-trash"></i></button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function addLeave() {
+  const sid = document.getElementById('lv-student').value;
+  const type = document.getElementById('lv-type').value;
+  const start = document.getElementById('lv-start').value;
+  const end = document.getElementById('lv-end').value;
+  const reason = document.getElementById('lv-reason').value.trim();
+
+  if (!sid || !type || !start || !end || !reason) { toast('กรุณากรอกข้อมูลที่จำเป็น','error'); return; }
+  if (end < start) { toast('วันที่สิ้นสุดต้องไม่น้อยกว่าวันที่เริ่ม','error'); return; }
+
+  db.leaves.push({ id:'l'+Date.now(), studentId:sid, type, start, end, days:daysBetween(start,end), reason, status:'รออนุมัติ', file:'' });
+  db.activities.unshift({ type:'leave', icon:'ti-calendar-off', color:'ai-amber', text:`<strong>${studentName(sid)}</strong> ยื่น${type} — รออนุมัติ`, time: new Date().toLocaleTimeString('th',{hour:'2-digit',minute:'2-digit'}) });
+  saveDB();
+  closeModal('modal-add-leave');
+  document.getElementById('lv-reason').value='';
+  document.getElementById('lv-start').value='';
+  document.getElementById('lv-end').value='';
+  renderLeave(); updateBadges();
+  toast('ยื่นใบลาเรียบร้อย');
+}
+
+function updateLeave(id, status) {
+  const l = db.leaves.find(x => x.id === id);
+  if (!l) return;
+  l.status = status;
+  db.activities.unshift({ type:'leave', icon:status==='อนุมัติ'?'ti-circle-check':'ti-circle-x', color:status==='อนุมัติ'?'ai-green':'ai-amber', text:`ใบลาของ <strong>${studentName(l.studentId)}</strong> ${status}แล้ว`, time: new Date().toLocaleTimeString('th',{hour:'2-digit',minute:'2-digit'}) });
+  saveDB(); renderLeave(); updateBadges();
+  toast(`${status}ใบลาแล้ว`);
+}
+
+function deleteLeave(id) {
+  if (!confirm('ลบรายการนี้?')) return;
+  db.leaves = db.leaves.filter(l => l.id !== id);
+  saveDB(); renderLeave(); updateBadges(); toast('ลบแล้ว');
+}
+
+// ══════════════════════════════════════════════
+// REPORTS
+// ══════════════════════════════════════════════
+function showReport(type) {
+  const out = document.getElementById('report-output');
+  const header = document.getElementById('report-output-header');
+  const body = document.getElementById('report-output-body');
+  out.style.display = 'block';
+  out.scrollIntoView({ behavior:'smooth', block:'start' });
+
+  const titles = {
+    attendance:'รายงานการเข้างาน', hours:'รายงานชั่วโมงทำงาน',
+    leave:'รายงานการลา', journal:'รายงานบันทึกฝึกงาน', summary:'รายงานภาพรวม'
+  };
+  header.innerHTML = `<div class="card-title">${titles[type]||'รายงาน'}</div>
+    <button class="btn btn-secondary btn-sm" onclick="document.getElementById('report-output').style.display='none'"><i class="ti ti-x"></i></button>`;
+
+  if (type === 'attendance') {
+    const rows = db.students.map(s => {
+      const tk = db.timekeeping.filter(t => t.studentId === s.id);
+      const present = tk.filter(t => t.status==='เข้างาน'||t.status==='มาสาย').length;
+      const late = tk.filter(t => t.status==='มาสาย').length;
+      const absent = tk.filter(t => t.status==='ขาด').length;
+      return { s, present, late, absent };
+    });
+    body.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>นักศึกษา</th><th>เข้างาน (วัน)</th><th>มาสาย</th><th>ขาด</th><th>อัตรา (%)</th></tr></thead>
+      <tbody>${rows.map(r => `<tr>
+        <td class="td-name">${r.s.fname} ${r.s.lname}</td>
+        <td>${r.present}</td><td>${r.late}</td><td>${r.absent}</td>
+        <td>${r.present+r.absent+r.late>0?Math.round(r.present/(r.present+r.absent)*100||0)+'%':'—'}</td>
+      </tr>`).join('')}</tbody>
+    </table></div>`;
+  } else if (type === 'leave') {
+    const rows = db.students.map(s => {
+      const lvs = db.leaves.filter(l => l.studentId === s.id);
+      const sick = lvs.filter(l=>l.type==='ลาป่วย').reduce((a,l)=>a+l.days,0);
+      const personal = lvs.filter(l=>l.type==='ลากิจ').reduce((a,l)=>a+l.days,0);
+      const vacation = lvs.filter(l=>l.type==='ลาพักร้อน').reduce((a,l)=>a+l.days,0);
+      return { s, sick, personal, vacation, total: sick+personal+vacation };
+    });
+    body.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>นักศึกษา</th><th>ลาป่วย (วัน)</th><th>ลากิจ (วัน)</th><th>พักร้อน (วัน)</th><th>รวม (วัน)</th></tr></thead>
+      <tbody>${rows.map(r=>`<tr><td class="td-name">${r.s.fname} ${r.s.lname}</td><td>${r.sick}</td><td>${r.personal}</td><td>${r.vacation}</td><td><strong>${r.total}</strong></td></tr>`).join('')}</tbody>
+    </table></div>`;
+  } else if (type === 'hours') {
+    const rows = db.students.map(s => {
+      const tk = db.timekeeping.filter(t => t.studentId === s.id && t.in && t.out);
+      let total = 0;
+      tk.forEach(t => {
+        const [ih,im]=t.in.split(':').map(Number);
+        const [oh,om]=t.out.split(':').map(Number);
+        total += Math.max(0,(oh*60+om)-(ih*60+im));
+      });
+      return { s, days:tk.length, hours:(total/60).toFixed(1) };
+    });
+    body.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>นักศึกษา</th><th>วันที่บันทึก</th><th>ชั่วโมงสะสม</th></tr></thead>
+      <tbody>${rows.map(r=>`<tr><td class="td-name">${r.s.fname} ${r.s.lname}</td><td>${r.days} วัน</td><td><strong>${r.hours} ชม.</strong></td></tr>`).join('')}</tbody>
+    </table></div>`;
+  } else if (type === 'journal') {
+    body.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>วันที่</th><th>นักศึกษา</th><th>หัวข้อ</th><th>ประเภท</th><th>แท็ก</th></tr></thead>
+      <tbody>${db.journals.sort((a,b)=>b.date.localeCompare(a.date)).map(j=>`<tr>
+        <td style="white-space:nowrap">${formatDate(j.date)}</td>
+        <td>${studentName(j.studentId)}</td>
+        <td>${j.title}</td>
+        <td><span class="badge badge-gray">${j.type}</span></td>
+        <td><span class="badge badge-topic">${j.tag||'—'}</span></td>
+      </tr>`).join('')}</tbody>
+    </table></div>`;
+  } else if (type === 'summary') {
+    const totalStudents = db.students.length;
+    const activeStudents = db.students.filter(s=>s.status==='กำลังฝึก').length;
+    const totalLogs = db.journals.length;
+    const totalLeaves = db.leaves.reduce((a,l)=>a+l.days,0);
+    body.innerHTML = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">
+      ${[
+        {label:'นักศึกษาทั้งหมด',val:totalStudents,icon:'ti-users',bg:'var(--blue-50)',c:'var(--blue-600)'},
+        {label:'กำลังฝึกงาน',val:activeStudents,icon:'ti-user-check',bg:'var(--green-50)',c:'var(--green-600)'},
+        {label:'บันทึกทั้งหมด',val:totalLogs,icon:'ti-notebook',bg:'var(--purple-50)',c:'var(--purple-800)'},
+        {label:'วันลารวม',val:totalLeaves,icon:'ti-calendar-off',bg:'var(--amber-50)',c:'var(--amber-600)'},
+        {label:'บริษัทฝึกงาน',val:new Set(db.students.map(s=>s.company)).size,icon:'ti-building',bg:'var(--teal-50)',c:'var(--teal-600)'},
+        {label:'บันทึกเวลา',val:db.timekeeping.length,icon:'ti-clock',bg:'var(--coral-50)',c:'var(--coral-600)'},
+      ].map(m=>`<div style="background:${m.bg};border-radius:var(--radius-lg);padding:14px;text-align:center;">
+        <i class="ti ${m.icon}" style="font-size:24px;color:${m.c};display:block;margin-bottom:6px;"></i>
+        <div style="font-size:24px;font-weight:600;color:${m.c};">${m.val}</div>
+        <div style="font-size:12px;color:${m.c};opacity:0.8;">${m.label}</div>
+      </div>`).join('')}
+    </div>`;
+  }
+}
+
+function exportAllData() {
+  let csv = '=== นักศึกษา ===\nชื่อ,นามสกุล,รหัส,คณะ,สาขา,สถานประกอบการ,สถานะ\n';
+  db.students.forEach(s => { csv += `${s.fname},${s.lname},${s.code},${s.faculty},${s.major},${s.company},${s.status}\n`; });
+  csv += '\n=== บันทึกเวลา ===\nนักศึกษา,วันที่,เข้างาน,ออกงาน,สถานะ\n';
+  db.timekeeping.forEach(t => { csv += `${studentName(t.studentId)},${t.date},${t.in||''},${t.out||''},${t.status}\n`; });
+  csv += '\n=== บันทึกฝึกงาน ===\nนักศึกษา,วันที่,หัวข้อ,ประเภท\n';
+  db.journals.forEach(j => { csv += `${studentName(j.studentId)},${j.date},${j.title},${j.type}\n`; });
+  csv += '\n=== การลา ===\nนักศึกษา,ประเภท,วันที่เริ่ม,วันที่สิ้นสุด,จำนวนวัน,สถานะ\n';
+  db.leaves.forEach(l => { csv += `${studentName(l.studentId)},${l.type},${l.start},${l.end},${l.days},${l.status}\n`; });
+  downloadCSV(csv, 'interntrack_all_data.csv');
+  toast('ดาวน์โหลดข้อมูลทั้งหมดแล้ว');
+}
+
+function exportData() { exportAllData(); }
+
+function downloadCSV(content, filename) {
+  const BOM = '\uFEFF';
+  const blob = new Blob([BOM + content], { type:'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ══════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════
+function init() {
+  const now = new Date();
+  document.getElementById('topbar-date').textContent = now.toLocaleDateString('th-TH', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+
+  // Set today on date inputs
+  const todayStr = today();
+  ['ck-date','jn-date','lv-start','lv-end'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = todayStr;
+  });
+
+  populateStudentSelects();
+  renderDashboard();
+  updateBadges();
+}
+
+init();
+</script>
+</body>
+</html>
